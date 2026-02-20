@@ -1,0 +1,90 @@
+----------------------------------------------------------------------------------
+-- Company: 
+-- Engineer: 
+-- 
+-- Create Date:    20:49:01 11/16/2025 
+-- Design Name: 
+-- Module Name:    display4 - Behavioral 
+-- Project Name: 
+-- Target Devices: 
+-- Tool versions: 
+-- Description: 
+--
+-- Dependencies: 
+--
+-- Revision: 
+-- Revision 0.01 - File Created
+-- Additional Comments: 
+--
+----------------------------------------------------------------------------------
+library IEEE;
+use IEEE.STD_LOGIC_1164.ALL;
+
+-- Uncomment the following library declaration if using
+-- arithmetic functions with Signed or Unsigned values
+--use IEEE.NUMERIC_STD.ALL;
+
+-- Uncomment the following library declaration if instantiating
+-- any Xilinx primitives in this code.
+--library UNISIM;
+--use UNISIM.VComponents.all;
+
+entity display4 is
+    Port (
+        ClkPort : in  STD_LOGIC;
+        Seg     : out STD_LOGIC_VECTOR(6 downto 0);  -- a-g
+        An      : out STD_LOGIC_VECTOR(3 downto 0)   -- AN0-AN3
+    );
+end display4;
+
+architecture Behavioral of display4 is
+    signal counter : unsigned(19 downto 0) := (others => '0'); -- for multiplexing speed
+    signal digit   : unsigned(3 downto 0) := (others => '0');
+    signal active  : integer range 0 to 3 := 0;
+begin
+    process(ClkPort)
+    begin
+        if rising_edge(ClkPort) then
+            counter <= counter + 1;
+
+            if counter(19) = '1' then   -- slow enough to see each digit
+                active <= (active + 1) mod 4;
+            end if;
+        end if;
+    end process;
+
+    -- Activate one anode at a time
+    An <= "1111";  -- turn all off
+    case active is
+        when 0 => An(0) <= '0';
+        when 1 => An(1) <= '0';
+        when 2 => An(2) <= '0';
+        when 3 => An(3) <= '0';
+        when others => null;
+    end case;
+
+    -- Select the digit to display
+    case active is
+        when 0 => digit <= "0001";  -- first number (1)
+        when 1 => digit <= "0010";  -- second number (2)
+        when 2 => digit <= "0011";  -- third number (3)
+        when 3 => digit <= "0100";  -- fourth number (4)
+        when others => digit <= "0000";
+    end case;
+
+    -- 7-segment decoder
+    with digit select
+        Seg <= "0000001" when "0000",  -- 0
+               "1001111" when "0001",  -- 1
+               "0010010" when "0010",  -- 2
+               "0000110" when "0011",  -- 3
+               "1001100" when "0100",  -- 4
+               "0100100" when "0101",  -- 5
+               "0100000" when "0110",  -- 6
+               "0001111" when "0111",  -- 7
+               "0000000" when "1000",  -- 8
+               "0000100" when "1001",  -- 9
+               "1111111" when others;  -- blank
+end Behavioral;
+
+
